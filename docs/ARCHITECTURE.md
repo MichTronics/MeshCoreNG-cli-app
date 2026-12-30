@@ -2,7 +2,7 @@
 
 The app follows a reusable clean architecture layout:
 
-- `core/transport`: Android USB serial, Linux/Windows serial, BLE UART, TCP gateway abstractions
+- `core/transport`: Android USB serial, Linux/Windows/macOS serial, BLE UART, TCP companion
 - `core/protocol`: stable protocol constants and framing rules
 - `core/parser`: safe binary parsers for companion responses and RF log packets
 - `core/commands`: typed command builders and queue metadata
@@ -10,7 +10,7 @@ The app follows a reusable clean architecture layout:
 - `features/*`: screens and feature state
 - `widgets` and `shared`: common UI and Riverpod providers
 
-The session layer is transport-agnostic. BLE receives raw companion frames, serial decodes `0x3e` frames, and TCP is reserved for raw bridge/gateway mode.
+The session layer is transport-agnostic. BLE receives raw companion frames, while serial and TCP share the same length-prefixed framing (`0x3c` outbound, `0x3e` inbound).
 
 Desktop support:
 
