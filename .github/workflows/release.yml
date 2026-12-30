@@ -3,6 +3,7 @@ name: Release
 on:
   release:
     types: [created]
+  workflow_dispatch:
 
 permissions:
   contents: write   # needed to upload assets to the release
@@ -124,3 +125,35 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: meshcli-ng-${{ github.ref_name }}-windows-x64.zip
+
+  # ─── macOS ──────────────────────────────────────────────────────────────────
+  macos:
+    name: macOS bundle
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build macOS
+        run: flutter build macos --release
+
+      - name: Package .app
+        run: |
+          TAG="${{ github.ref_name }}"
+          APP="build/macos/Build/Products/Release/MeshCLI NG.app"
+          if [ ! -d "$APP" ]; then
+            APP="build/macos/Build/Products/Release/meshcli_ng.app"
+          fi
+          ditto -c -k --keepParent "$APP" "meshcli-ng-${TAG}-macos.zip"
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: meshcli-ng-${{ github.ref_name }}-macos.zip

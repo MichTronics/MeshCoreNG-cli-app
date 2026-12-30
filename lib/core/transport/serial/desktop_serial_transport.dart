@@ -8,6 +8,7 @@ import '../../models/connection_state.dart';
 import '../../protocol/mesh_protocol.dart';
 import '../mesh_transport.dart';
 import 'serial_frame_codec.dart';
+import 'serial_port_filter.dart';
 
 class DesktopSerialTransport implements MeshTransport {
   final _frames = StreamController<Uint8List>.broadcast();
@@ -28,10 +29,14 @@ class DesktopSerialTransport implements MeshTransport {
   @override
   Future<List<MeshDevice>> scan({Duration timeout = const Duration(seconds: 4)}) async {
     _states.add(MeshConnectionSnapshot(status: MeshConnectionStatus.scanning, transportType: _transportType));
-    final devices = SerialPort.availablePorts
+    final devices = SerialPortFilter.availablePorts(
+      SerialPort.availablePorts,
+      isMacOs: Platform.isMacOS,
+    )
         .map((name) => MeshDevice(
               id: name,
-              name: _displayName(name),
+              name: SerialPortFilter.displayName(name,
+                  isWindows: Platform.isWindows),
               type: MeshTransportType.usbSerial,
               subtitle: name,
             ))
@@ -114,9 +119,4 @@ class DesktopSerialTransport implements MeshTransport {
   }
 
   MeshTransportType get _transportType => MeshTransportType.usbSerial;
-
-  String _displayName(String name) {
-    if (Platform.isWindows) return name;
-    return name.split('/').last;
-  }
 }

@@ -914,7 +914,7 @@ class _ModeControl extends StatelessWidget {
       return SizedBox(
         width: double.infinity,
         child: DropdownButtonFormField<ConsoleMode>(
-          initialValue: mode,
+          value: mode,
           isExpanded: true,
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.tune),
@@ -1955,7 +1955,7 @@ class _CompanionConnectionToolbar extends StatelessWidget {
                 busy ? null : (value) => onTransportChanged(value.first),
           );
           final devicePicker = DropdownButtonFormField<MeshDevice>(
-            initialValue: null,
+            value: null,
             isExpanded: true,
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.link),
@@ -2048,7 +2048,7 @@ class _RawSerialToolbar extends StatelessWidget {
         builder: (context, constraints) {
           final mobile = constraints.maxWidth < MeshResponsive.mobileMax;
           final portPicker = DropdownButtonFormField<MeshDevice>(
-            initialValue: selected,
+            value: selected,
             isExpanded: true,
             decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.cable), labelText: 'Direct serial port'),
