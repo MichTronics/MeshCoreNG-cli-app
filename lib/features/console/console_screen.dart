@@ -481,9 +481,8 @@ class _ConsoleScreenState extends ConsumerState<ConsoleScreen> {
     setState(() => _busy = true);
     final session = ref.read(meshSessionProvider);
     try {
-      await session.connect(device);
+      final info = await session.connect(device);
       if (!mounted) return;
-      final info = await session.send(MeshCommands.appStart());
       final devQuery = await session.send(MeshCommands.deviceQuery());
       if (!mounted) return;
 
