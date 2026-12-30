@@ -138,6 +138,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Install libserialport build tools
+        run: brew install automake libtool
+
       - run: flutter pub get
 
       - name: Build macOS

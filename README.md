@@ -62,7 +62,7 @@ If OTG is not available, use **BLE** or **TCP** instead.
 - For Android: Android SDK + a connected device or emulator
 - For Linux: `libserialport` (`sudo apt install libserialport-dev`)
 - For Windows: Visual Studio with **Desktop development with C++**
-- For macOS: Xcode 14+ and CocoaPods (`sudo gem install cocoapods`)
+- For macOS: Xcode 14+, CocoaPods (`sudo gem install cocoapods`), and libserialport build tools (`brew install automake libtool`)
 
 ```sh
 # Install dependencies
