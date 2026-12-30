@@ -128,7 +128,7 @@ jobs:
   # ─── macOS ──────────────────────────────────────────────────────────────────
   macos:
     name: macOS bundle
-    runs-on: macos-latest
+    runs-on: macos-15-intel
 
     steps:
       - uses: actions/checkout@v4
