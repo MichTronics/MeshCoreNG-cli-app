@@ -15,8 +15,6 @@ jobs:
   macos-desktop:
     name: Analyze, test & build
     runs-on: macos-latest
-    permissions:
-      contents: ${{ startsWith(github.ref, 'refs/tags/v') && 'write' || 'read' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +48,7 @@ jobs:
             APP="build/macos/Build/Products/Release/meshcli_ng.app"
           fi
           ditto -c -k --keepParent "$APP" "meshcli-ng-${TAG}-macos.zip"
+          echo "MACOS_ZIP=meshcli-ng-${TAG}-macos.zip" >> "$GITHUB_ENV"
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
@@ -57,8 +56,21 @@ jobs:
           name: meshcli-ng-macos
           path: meshcli-ng-*-macos.zip
 
+  macos-release:
+    name: Attach to GitHub Release
+    needs: macos-desktop
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: meshcli-ng-macos
+
       - name: Upload to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: meshcli-ng-*-macos.zip
