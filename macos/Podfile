@@ -31,6 +31,9 @@ target 'Runner' do
   use_modular_headers!
 
   flutter_install_all_macos_pods File.dirname(File.realpath(__FILE__))
+  # reactive_ble_mobile still registers on macOS and depends on SwiftProtobuf ~> 1.0.
+  # 1.30+ uses RawSpan, which Xcode 16.4 / Swift 6.1 does not provide.
+  pod 'SwiftProtobuf', '1.29.0'
 end
 
 post_install do |installer|
