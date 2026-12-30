@@ -36,7 +36,7 @@ On Linux and Windows, BLE is not implemented; use USB serial or TCP. macOS ships
 
 - **USB serial:** MeshCLI NG opens macOS call-out ports (`/dev/cu.*`) through `flutter_libserialport`. The macOS **App Sandbox is disabled** in `macos/Runner/*.entitlements` because a sandboxed app cannot open `/dev/cu.*` serial devices (there is no public sandbox entitlement for generic USB serial). Outbound network (`com.apple.security.network.client`) and Bluetooth (`com.apple.security.device.bluetooth`) entitlements are still declared for TCP and BLE.
 - **Bluetooth:** macOS prompts for Bluetooth access on first scan (see `NSBluetoothAlwaysUsageDescription` in `macos/Runner/Info.plist`). Enable Bluetooth in System Settings if scan fails.
-- **Gatekeeper:** CI builds are unsigned. On first open, use **Right-click → Open** or run `xattr -dr com.apple.quarantine "/path/to/MeshCLI NG.app"`.
+- **Gatekeeper:** CI builds are unsigned. On first open, use **Right-click → Open** or run `/usr/bin/xattr -dr com.apple.quarantine "/path/to/MeshCLI NG.app"` (Apple's built-in `xattr`; a Homebrew/Python `xattr` ahead in `PATH` rejects `-dr`).
 
 ### Android USB / OTG
 

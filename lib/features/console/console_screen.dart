@@ -14,6 +14,7 @@ import '../../core/packets/mesh_enums.dart';
 import '../../core/packets/mesh_event.dart';
 import '../../core/regions/dutch_region_db.dart';
 import '../../core/transport/serial/raw_serial_console.dart';
+import '../../core/transport/tcp/tcp_endpoint.dart';
 import '../../shared/providers.dart';
 import '../../shared/responsive.dart';
 import '../../widgets/section_panel.dart';
@@ -1898,7 +1899,7 @@ const _serialCategories = <_CliCommandCategory>[
   ]),
 ];
 
-class _CompanionConnectionToolbar extends StatelessWidget {
+class _CompanionConnectionToolbar extends StatefulWidget {
   const _CompanionConnectionToolbar({
     required this.transport,
     required this.devices,
@@ -1920,14 +1921,52 @@ class _CompanionConnectionToolbar extends StatelessWidget {
   final VoidCallback onDisconnect;
 
   @override
+  State<_CompanionConnectionToolbar> createState() =>
+      _CompanionConnectionToolbarState();
+}
+
+class _CompanionConnectionToolbarState
+    extends State<_CompanionConnectionToolbar> {
+  final _tcpEndpointController = TextEditingController();
+  String? _tcpError;
+
+  @override
+  void dispose() {
+    _tcpEndpointController.dispose();
+    super.dispose();
+  }
+
+  void _connectTcp() {
+    final endpoint = TcpEndpoint.tryParse(_tcpEndpointController.text);
+    if (endpoint == null) {
+      setState(() {
+        _tcpError = 'Enter host:port (for example 192.168.1.50:5000)';
+      });
+      return;
+    }
+    setState(() {
+      _tcpError = null;
+    });
+    widget.onConnect(MeshDevice(
+      id: endpoint.id,
+      name: endpoint.id,
+      type: MeshTransportType.tcp,
+      subtitle: 'TCP companion',
+    ));
+  }
+
+  @override
   Widget build(BuildContext context) {
     final gap = MeshResponsive.gap(context);
-    final connected = switch (snapshot?.status) {
+    final transport = widget.transport;
+    final busy = widget.busy;
+    final connected = switch (widget.snapshot?.status) {
       MeshConnectionStatus.connected ||
       MeshConnectionStatus.authenticated =>
         true,
       _ => false,
     };
+    final isTcp = transport == MeshTransportType.tcp;
 
     return Padding(
       padding: EdgeInsets.only(bottom: gap),
@@ -1952,37 +1991,64 @@ class _CompanionConnectionToolbar extends StatelessWidget {
             ],
             selected: {transport},
             onSelectionChanged:
-                busy ? null : (value) => onTransportChanged(value.first),
+                busy ? null : (value) => widget.onTransportChanged(value.first),
           );
-          final devicePicker = DropdownButtonFormField<MeshDevice>(
-            value: null,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.link),
-              labelText: 'Companion device',
-            ),
-            items: [
-              for (final device in devices)
-                DropdownMenuItem(
-                  value: device,
-                  child:
-                      Text('${device.name}  ${device.subtitle ?? device.id}'),
-                ),
-            ],
-            onChanged: busy || devices.isEmpty
-                ? null
-                : (device) {
-                    if (device != null) onConnect(device);
+          final targetField = isTcp
+              ? TextField(
+                  controller: _tcpEndpointController,
+                  enabled: !busy,
+                  textInputAction: TextInputAction.go,
+                  onSubmitted: busy ? null : (_) => _connectTcp(),
+                  onChanged: (_) {
+                    if (_tcpError != null) {
+                      setState(() {
+                        _tcpError = null;
+                      });
+                    }
                   },
-          );
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.lan),
+                    labelText: 'TCP host:port',
+                    hintText: '192.168.1.50:5000',
+                    errorText: _tcpError,
+                  ),
+                )
+              : DropdownButtonFormField<MeshDevice>(
+                  value: null,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.link),
+                    labelText: 'Companion device',
+                  ),
+                  items: [
+                    for (final device in widget.devices)
+                      DropdownMenuItem(
+                        value: device,
+                        child: Text(
+                            '${device.name}  ${device.subtitle ?? device.id}'),
+                      ),
+                  ],
+                  onChanged: busy || widget.devices.isEmpty
+                      ? null
+                      : (device) {
+                          if (device != null) widget.onConnect(device);
+                        },
+                );
           final buttons = <Widget>[
-            FilledButton.icon(
-              onPressed: busy ? null : onScan,
-              icon: const Icon(Icons.search),
-              label: const Text('Scan'),
-            ),
+            if (isTcp)
+              FilledButton.icon(
+                onPressed: busy ? null : _connectTcp,
+                icon: const Icon(Icons.link),
+                label: const Text('Connect'),
+              )
+            else
+              FilledButton.icon(
+                onPressed: busy ? null : widget.onScan,
+                icon: const Icon(Icons.search),
+                label: const Text('Scan'),
+              ),
             OutlinedButton.icon(
-              onPressed: busy || !connected ? null : onDisconnect,
+              onPressed: busy || !connected ? null : widget.onDisconnect,
               icon: const Icon(Icons.link_off),
               label: const Text('Disconnect'),
             ),
@@ -1994,7 +2060,7 @@ class _CompanionConnectionToolbar extends StatelessWidget {
               children: [
                 transportSelector,
                 SizedBox(height: gap),
-                devicePicker,
+                targetField,
                 SizedBox(height: gap),
                 Wrap(spacing: gap, runSpacing: gap, children: buttons),
               ],
@@ -2005,7 +2071,7 @@ class _CompanionConnectionToolbar extends StatelessWidget {
             children: [
               transportSelector,
               SizedBox(width: gap),
-              Expanded(child: devicePicker),
+              Expanded(child: targetField),
               SizedBox(width: gap),
               ...buttons.expand((button) => [button, SizedBox(width: gap)]),
             ]..removeLast(),

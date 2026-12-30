@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import '../../models/connection_state.dart';
 import '../mesh_transport.dart';
+import 'tcp_endpoint.dart';
 
 class TcpMeshTransport implements MeshTransport {
   final _frames = StreamController<Uint8List>.broadcast();
@@ -24,9 +25,12 @@ class TcpMeshTransport implements MeshTransport {
   Future<void> connect(MeshDevice device) async {
     _device = device;
     _states.add(MeshConnectionSnapshot(status: MeshConnectionStatus.connecting, transportType: MeshTransportType.tcp, device: device));
-    final parts = device.id.split(':');
-    if (parts.length != 2) throw const TransportException('TCP device id must be host:port');
-    _socket = await Socket.connect(parts[0], int.parse(parts[1]), timeout: const Duration(seconds: 8));
+    final endpoint = TcpEndpoint.tryParse(device.id);
+    if (endpoint == null) {
+      throw const TransportException('TCP device id must be host:port');
+    }
+    _socket = await Socket.connect(endpoint.host, endpoint.port,
+        timeout: const Duration(seconds: 8));
     _socket!.listen((data) => _frames.add(Uint8List.fromList(data)), onDone: _handleDisconnect, onError: _handleError);
     _states.add(MeshConnectionSnapshot(status: MeshConnectionStatus.connected, transportType: MeshTransportType.tcp, device: device));
   }
