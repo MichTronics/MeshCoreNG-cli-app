@@ -67,13 +67,13 @@ class BluePlusBleMeshTransport implements MeshTransport {
     final fallback = preferred.isNotEmpty
         ? preferred
         : collected.values
-            .where((r) => r.device.platformName.trim().isNotEmpty)
+            .where((r) => _advertisedName(r).isNotEmpty)
             .toList();
 
     return fallback.map((result) {
       final id = result.device.remoteId.str;
       _devicesById[id] = result.device;
-      final name = result.device.platformName.trim();
+      final name = _advertisedName(result);
       return MeshDevice(
         id: id,
         name: name.isEmpty ? 'MeshCore BLE' : name,
@@ -100,13 +100,21 @@ class BluePlusBleMeshTransport implements MeshTransport {
     }
   }
 
+  /// macOS scan often leaves [BluetoothDevice.platformName] empty; adv data has the name.
+  String _advertisedName(ScanResult result) {
+    final platform = result.device.platformName.trim();
+    if (platform.isNotEmpty) {
+      return platform;
+    }
+    return result.advertisementData.advName.trim();
+  }
+
   bool _isMeshCoreCandidate(ScanResult result) {
-    return _isPreferredCandidate(result) ||
-        result.device.platformName.trim().isNotEmpty;
+    return _isPreferredCandidate(result) || _advertisedName(result).isNotEmpty;
   }
 
   bool _isPreferredCandidate(ScanResult result) {
-    final name = result.device.platformName.toLowerCase();
+    final name = _advertisedName(result).toLowerCase();
     if (name.contains('meshcore')) {
       return true;
     }
@@ -159,9 +167,12 @@ class BluePlusBleMeshTransport implements MeshTransport {
 
       _rxChar = rx;
       await tx.setNotifyValue(true);
-      notifySub = tx.lastValueStream.listen(
-        (data) => _frames.add(Uint8List.fromList(data)),
-      );
+      notifySub = tx.onValueReceived.listen((data) {
+        if (data.isEmpty) {
+          return;
+        }
+        _frames.add(Uint8List.fromList(data));
+      });
       connectionSub = bleDevice.connectionState.listen((state) {
         if (state == BluetoothConnectionState.disconnected) {
           _states.add(MeshConnectionSnapshot(
@@ -180,6 +191,14 @@ class BluePlusBleMeshTransport implements MeshTransport {
           transportType: MeshTransportType.ble,
           device: device));
     } catch (error) {
+      await notifySub?.cancel();
+      await connectionSub?.cancel();
+      _notifySub = null;
+      _connectionSub = null;
+      _rxChar = null;
+      if (bleDevice.isConnected) {
+        await bleDevice.disconnect();
+      }
       _states.add(MeshConnectionSnapshot(
           status: MeshConnectionStatus.error,
           transportType: MeshTransportType.ble,
