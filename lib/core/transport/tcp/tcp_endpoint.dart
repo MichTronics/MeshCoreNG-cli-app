@@ -21,7 +21,9 @@ class TcpEndpoint {
     }
     final host = value.substring(0, separator).trim();
     final portText = value.substring(separator + 1).trim();
-    if (host.isEmpty || portText.isEmpty) {
+    if (host.isEmpty ||
+        portText.isEmpty ||
+        host.contains(RegExp(r'[\s:/]'))) {
       return null;
     }
     final port = int.tryParse(portText);

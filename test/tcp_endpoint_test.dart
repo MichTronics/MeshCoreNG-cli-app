@@ -25,5 +25,11 @@ void main() {
       expect(TcpEndpoint.tryParse('192.168.1.50:0'), isNull);
       expect(TcpEndpoint.tryParse('192.168.1.50:65536'), isNull);
     });
+
+    test('rejects URLs, IPv6, and hosts containing whitespace', () {
+      expect(TcpEndpoint.tryParse('http://192.168.1.50:5000'), isNull);
+      expect(TcpEndpoint.tryParse('fe80::1:5000'), isNull);
+      expect(TcpEndpoint.tryParse('mesh bridge:5000'), isNull);
+    });
   });
 }
