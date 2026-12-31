@@ -43,11 +43,12 @@ class MeshSession {
 
   Future<List<MeshDevice>> scan({required MeshTransportType type}) => _transport.scan();
 
-  Future<void> connect(MeshDevice device) async {
+  /// Connects and returns the `appStart` response (normally `selfInfo`).
+  Future<MeshEvent> connect(MeshDevice device) async {
     start();
     try {
       await _transport.connect(device);
-      await send(MeshCommands.appStart());
+      return await send(MeshCommands.appStart());
     } catch (error) {
       _states.add(MeshConnectionSnapshot(status: MeshConnectionStatus.error, device: device, message: '$error'));
       rethrow;

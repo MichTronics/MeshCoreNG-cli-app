@@ -9,6 +9,7 @@ import 'package:usb_serial/usb_serial.dart';
 import '../../models/connection_state.dart';
 import '../../protocol/mesh_protocol.dart';
 import '../mesh_transport.dart';
+import 'serial_port_filter.dart';
 
 class RawSerialConsole {
   static const _partialFlushDelay = Duration(milliseconds: 120);
@@ -33,14 +34,18 @@ class RawSerialConsole {
     if (Platform.isAndroid) {
       return _scanAndroidUsb();
     }
-    if (!Platform.isLinux && !Platform.isWindows) {
+    if (!Platform.isLinux && !Platform.isWindows && !Platform.isMacOS) {
       throw const TransportException(
-          'Direct serial is only supported on Android, Linux, and Windows.');
+          'Direct serial is only supported on Android, Linux, Windows, and macOS.');
     }
-    return SerialPort.availablePorts
+    return SerialPortFilter.availablePorts(
+      SerialPort.availablePorts,
+      isMacOs: Platform.isMacOS,
+    )
         .map((name) => MeshDevice(
               id: name,
-              name: Platform.isWindows ? name : name.split('/').last,
+              name: SerialPortFilter.displayName(name,
+                  isWindows: Platform.isWindows),
               type: MeshTransportType.usbSerial,
               subtitle: 'direct serial repeater CLI',
             ))

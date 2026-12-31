@@ -1,0 +1,7 @@
+// Application-level settings for the Runner target.
+
+PRODUCT_NAME = MeshCLI NG
+
+PRODUCT_BUNDLE_IDENTIFIER = com.meshcoreng.meshcli_ng
+
+PRODUCT_COPYRIGHT = Copyright © 2026 MeshCoreNG. All rights reserved.

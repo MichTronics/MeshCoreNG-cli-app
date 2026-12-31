@@ -3,7 +3,7 @@
 > 🇳🇱 Nederlandse versie: [docs/HANDLEIDING.md](docs/HANDLEIDING.md) · 🇩🇪 Deutsche Version: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 
 A Flutter console app for [MeshCoreNG](https://github.com/meshcore-dev) repeaters and companion radios.  
-Connect over **USB serial**, **BLE**, or **TCP**, send CLI commands, and configure your mesh node — on Android, Linux, and Windows.
+Connect over **USB serial**, **BLE**, or **TCP**, send CLI commands, and configure your mesh node — on Android, Linux, Windows, and macOS.
 
 ---
 
@@ -28,8 +28,15 @@ The app has no messaging UI and no node browser — it is a focused CLI console.
 | Android | ✅ | ✅ | ✅ |
 | Linux | ✅ | — | ✅ |
 | Windows | ✅ | — | ✅ |
+| macOS | ✅ | ✅ | ✅ |
 
-Desktop BLE is not included; use serial or TCP on Linux/Windows.
+On Linux and Windows, BLE is not implemented; use USB serial or TCP. macOS ships full transport support (USB, BLE via CoreBluetooth, TCP).
+
+### macOS notes
+
+- **USB serial:** MeshCLI NG opens macOS call-out ports (`/dev/cu.*`) through `flutter_libserialport`. The macOS **App Sandbox is disabled** in `macos/Runner/*.entitlements` because a sandboxed app cannot open `/dev/cu.*` serial devices (there is no public sandbox entitlement for generic USB serial). Outbound network (`com.apple.security.network.client`) and Bluetooth (`com.apple.security.device.bluetooth`) entitlements are still declared for TCP and BLE.
+- **Bluetooth:** macOS prompts for Bluetooth access on first scan (see `NSBluetoothAlwaysUsageDescription` in `macos/Runner/Info.plist`). Enable Bluetooth in System Settings if scan fails.
+- **Gatekeeper:** CI builds are unsigned. On first open, use **Right-click → Open** or run `/usr/bin/xattr -dr com.apple.quarantine "/path/to/MeshCLI NG.app"` (Apple's built-in `xattr`; a Homebrew/Python `xattr` ahead in `PATH` rejects `-dr`).
 
 ### Android USB / OTG
 
@@ -55,6 +62,7 @@ If OTG is not available, use **BLE** or **TCP** instead.
 - For Android: Android SDK + a connected device or emulator
 - For Linux: `libserialport` (`sudo apt install libserialport-dev`)
 - For Windows: Visual Studio with **Desktop development with C++**
+- For macOS: Xcode 14+, CocoaPods (`sudo gem install cocoapods`), and libserialport build tools (`brew install automake libtool`)
 
 ```sh
 # Install dependencies
@@ -68,6 +76,9 @@ flutter run -d linux
 
 # Windows desktop
 flutter run -d windows
+
+# macOS desktop
+flutter run -d macos
 ```
 
 ---
